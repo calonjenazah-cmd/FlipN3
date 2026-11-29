@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">FlipDeck</string>
+    <string name="widget_description">Akses cepat semua aplikasi di layar eksternal OPPO Find N3 Flip</string>
+    <string name="widget_open_launcher">Buka FlipDeck</string>
+    <string name="widget_quick_search">Cari Cepat</string>
+    <string name="tab_favorites">Cepat</string>
+    <string name="tab_all_apps">Aplikasi</string>
+    <string name="tab_settings">Atur</string>
+    <string name="search_placeholder">Cari aplikasi...</string>
+    <string name="cd_search">Cari aplikasi</string>
+    <string name="cd_refresh">Muat ulang daftar aplikasi</string>
+    <string name="cd_cover_preview">Pratinjau layar eksternal Find N3 Flip</string>
+    <string name="cd_clear_search">Hapus pencarian</string>
+    <string name="cd_close">Tutup</string>
+</resources>
