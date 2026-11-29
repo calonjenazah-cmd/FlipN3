@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppEntry
 import com.example.data.AppIconCache
+import com.example.data.CoverScreenShortcutHelper
 import com.example.data.DisplayDiagnostics
 import com.example.data.DisplayDiagnosticsReader
 import com.example.data.IconSizeMode
@@ -60,6 +61,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun observePreferences() {
         viewModelScope.launch {
             preferencesRepository.preferencesFlow.collectLatest { prefs ->
+                if (prefs.coverNotificationEnabled) {
+                    CoverScreenShortcutHelper.postCoverShortcutNotification(getApplication())
+                }
                 _uiState.update { current ->
                     recomputeDerivedLists(current.copy(preferences = prefs))
                 }
@@ -251,6 +255,39 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setListViewMode(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setListViewMode(enabled) }
+    }
+
+    fun requestAddQuickTile(activityContext: Context) {
+        CoverScreenShortcutHelper.requestAddQuickTile(activityContext) { msg ->
+            _uiState.update { it.copy(statusMessage = msg) }
+        }
+    }
+
+    fun setCoverNotificationEnabled(enabled: Boolean) {
+        val appContext = getApplication<Application>()
+        if (enabled) {
+            val posted = CoverScreenShortcutHelper.postCoverShortcutNotification(appContext)
+            if (posted) {
+                viewModelScope.launch { preferencesRepository.setCoverNotificationEnabled(true) }
+                _uiState.update {
+                    it.copy(statusMessage = "Pintasan aktif! Usap ke atas di Cover Screen lalu ketuk FlipDeck.")
+                }
+            } else {
+                _uiState.update {
+                    it.copy(statusMessage = "Izin notifikasi diperlukan untuk pintasan Cover Screen.")
+                }
+            }
+        } else {
+            CoverScreenShortcutHelper.cancelCoverShortcutNotification(appContext)
+            viewModelScope.launch { preferencesRepository.setCoverNotificationEnabled(false) }
+            _uiState.update {
+                it.copy(statusMessage = "Pintasan notifikasi Cover Screen dimatikan.")
+            }
+        }
+    }
+
+    fun showStatusMessage(message: String) {
+        _uiState.update { it.copy(statusMessage = message) }
     }
 
     fun clearRecents() {

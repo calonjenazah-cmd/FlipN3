@@ -53,6 +53,7 @@ data class LauncherPreferences(
     val swipeUpAction: SwipeUpAction = SwipeUpAction.QUICK_SEARCH,
     val coverPreviewMode: Boolean = false,
     val listViewMode: Boolean = false,
+    val coverNotificationEnabled: Boolean = false,
     val pinnedPackages: List<String> = emptyList(),
     val hiddenPackages: Set<String> = emptySet(),
     val recentPackages: List<String> = emptyList()

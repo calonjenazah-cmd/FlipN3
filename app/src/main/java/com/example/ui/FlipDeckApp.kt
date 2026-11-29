@@ -1,6 +1,10 @@
 package com.example.ui
 
+import android.Manifest
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -64,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.data.CoverScreenShortcutHelper
 import com.example.data.SwipeUpAction
 import com.example.ui.components.AppActionSheet
 import com.example.ui.components.CoverTopHeader
@@ -85,6 +90,32 @@ fun FlipDeckApp(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.setCoverNotificationEnabled(true)
+        } else {
+            viewModel.showStatusMessage("Izin notifikasi ditolak. Aktifkan di Info Aplikasi agar pintasan Cover bekerja.")
+        }
+    }
+
+    val handleToggleCoverNotification: (Boolean) -> Unit = { enable ->
+        if (!enable) {
+            viewModel.setCoverNotificationEnabled(false)
+        } else if (CoverScreenShortcutHelper.hasNotificationPermission(context)) {
+            viewModel.setCoverNotificationEnabled(true)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.setCoverNotificationEnabled(true)
+        }
+    }
+
+    val handleRequestAddQuickTile: () -> Unit = {
+        viewModel.requestAddQuickTile(context)
+    }
 
     LaunchedEffect(uiState.statusMessage) {
         if (uiState.statusMessage != null) {
@@ -158,7 +189,9 @@ fun FlipDeckApp(
                                 isInsidePreviewFrame = true,
                                 canToggleCoverPreview = true,
                                 onLaunchApp = { app -> viewModel.launchApp(context, app) },
-                                onOpenDisplaySettings = { viewModel.openDisplaySettings(context) }
+                                onOpenDisplaySettings = { viewModel.openDisplaySettings(context) },
+                                onRequestAddQuickTile = handleRequestAddQuickTile,
+                                onToggleCoverNotification = handleToggleCoverNotification
                             )
                         }
                     }
@@ -177,6 +210,8 @@ fun FlipDeckApp(
                         canToggleCoverPreview = isWideEnoughForSim,
                         onLaunchApp = { app -> viewModel.launchApp(context, app) },
                         onOpenDisplaySettings = { viewModel.openDisplaySettings(context) },
+                        onRequestAddQuickTile = handleRequestAddQuickTile,
+                        onToggleCoverNotification = handleToggleCoverNotification,
                         modifier = Modifier
                             .fillMaxSize()
                             .widthIn(max = 600.dp)
@@ -211,6 +246,8 @@ private fun FlipDeckShellContent(
     canToggleCoverPreview: Boolean,
     onLaunchApp: (com.example.data.AppEntry) -> Unit,
     onOpenDisplaySettings: () -> Unit,
+    onRequestAddQuickTile: () -> Unit,
+    onToggleCoverNotification: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
@@ -316,13 +353,16 @@ private fun FlipDeckShellContent(
                         preferences = uiState.preferences,
                         iconCache = viewModel.iconCache,
                         isCompactCover = isCompactCover,
+                        isCoverDisplayDetected = uiState.diagnostics.isLikelyCoverDisplay,
                         onLaunchApp = onLaunchApp,
                         onLongPressApp = viewModel::selectAppForActions,
                         onQuickPinApp = { app -> viewModel.togglePin(app.packageName) },
                         onOpenAllApps = {
                             scope.launch { pagerState.animateScrollToPage(1) }
                         },
-                        onClearRecents = viewModel::clearRecents
+                        onClearRecents = viewModel::clearRecents,
+                        onRequestAddQuickTile = onRequestAddQuickTile,
+                        onToggleCoverNotification = onToggleCoverNotification
                     )
                     1 -> AllAppsPage(
                         isLoading = uiState.isLoading,
@@ -352,6 +392,8 @@ private fun FlipDeckShellContent(
                         onSetSwipeUpAction = viewModel::setSwipeUpAction,
                         onSetLaunchMode = viewModel::setLaunchMode,
                         onUnhideApp = { pkg -> viewModel.setAppHidden(pkg, false) },
+                        onRequestAddQuickTile = onRequestAddQuickTile,
+                        onToggleCoverNotification = onToggleCoverNotification,
                         onOpenDisplaySettings = onOpenDisplaySettings
                     )
                 }

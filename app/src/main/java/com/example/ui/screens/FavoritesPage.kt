@@ -27,7 +27,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -56,11 +58,14 @@ fun FavoritesPage(
     preferences: LauncherPreferences,
     iconCache: AppIconCache,
     isCompactCover: Boolean,
+    isCoverDisplayDetected: Boolean,
     onLaunchApp: (AppEntry) -> Unit,
     onLongPressApp: (AppEntry) -> Unit,
     onQuickPinApp: (AppEntry) -> Unit,
     onOpenAllApps: () -> Unit,
     onClearRecents: () -> Unit,
+    onRequestAddQuickTile: () -> Unit,
+    onToggleCoverNotification: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val columns = if (isCompactCover) {
@@ -97,6 +102,125 @@ fun FavoritesPage(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        // Quick Cover Screen Activation Strip (visible on main screen so user can trigger FlipDeck on Cover Screen easily)
+        if (!isCoverDisplayDetected) {
+            item(span = { GridItemSpan(maxLineSpan) }, key = "cover_trigger_banner") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .border(
+                            1.dp,
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                            RoundedCornerShape(16.dp)
+                        )
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        text = "Cara Buka di Cover Screen N3 Flip",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "ColorOS mengunci menu Aplikasi Mini untuk paket khusus OPPO. Gunakan Quick Tile (usap bawah) atau Notif Senyap (usap atas):",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.primary)
+                                .clickable(onClick = onRequestAddQuickTile)
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                .testTag("banner_add_tile_button"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DashboardCustomize,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Quick Tile",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                maxLines = 1
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (preferences.coverNotificationEnabled) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    }
+                                )
+                                .border(
+                                    0.8.dp,
+                                    if (preferences.coverNotificationEnabled) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    },
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .clickable {
+                                    onToggleCoverNotification(!preferences.coverNotificationEnabled)
+                                }
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                .testTag("banner_toggle_notif_button"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.NotificationsActive,
+                                contentDescription = null,
+                                tint = if (preferences.coverNotificationEnabled) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (preferences.coverNotificationEnabled) {
+                                    "Notif Aktif"
+                                } else {
+                                    "Notif Cover"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (preferences.coverNotificationEnabled) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // Recent apps quick horizontal strip
         if (recentApps.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "recent_section") {

@@ -31,6 +31,7 @@ class PreferencesRepository(private val context: Context) {
         val SWIPE_UP_ACTION = stringPreferencesKey("swipe_up_action")
         val COVER_PREVIEW_MODE = booleanPreferencesKey("cover_preview_mode")
         val LIST_VIEW_MODE = booleanPreferencesKey("list_view_mode")
+        val COVER_NOTIFICATION_ENABLED = booleanPreferencesKey("cover_notification_enabled")
         val PINNED_PACKAGES = stringPreferencesKey("pinned_packages_ordered")
         val HIDDEN_PACKAGES = stringSetPreferencesKey("hidden_packages")
         val RECENT_PACKAGES = stringPreferencesKey("recent_packages_ordered")
@@ -61,6 +62,7 @@ class PreferencesRepository(private val context: Context) {
                 } ?: SwipeUpAction.QUICK_SEARCH,
                 coverPreviewMode = prefs[Keys.COVER_PREVIEW_MODE] ?: false,
                 listViewMode = prefs[Keys.LIST_VIEW_MODE] ?: false,
+                coverNotificationEnabled = prefs[Keys.COVER_NOTIFICATION_ENABLED] ?: false,
                 pinnedPackages = decodeOrderedList(prefs[Keys.PINNED_PACKAGES]),
                 hiddenPackages = prefs[Keys.HIDDEN_PACKAGES] ?: emptySet(),
                 recentPackages = decodeOrderedList(prefs[Keys.RECENT_PACKAGES])
@@ -101,6 +103,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setListViewMode(enabled: Boolean) {
         context.flipDeckDataStore.edit { it[Keys.LIST_VIEW_MODE] = enabled }
+    }
+
+    suspend fun setCoverNotificationEnabled(enabled: Boolean) {
+        context.flipDeckDataStore.edit { it[Keys.COVER_NOTIFICATION_ENABLED] = enabled }
     }
 
     suspend fun togglePinnedPackage(packageName: String) {

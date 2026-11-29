@@ -21,12 +21,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
@@ -78,6 +81,8 @@ fun SettingsPage(
     onSetSwipeUpAction: (SwipeUpAction) -> Unit,
     onSetLaunchMode: (LaunchMode) -> Unit,
     onUnhideApp: (String) -> Unit,
+    onRequestAddQuickTile: () -> Unit,
+    onToggleCoverNotification: (Boolean) -> Unit,
     onOpenDisplaySettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -95,6 +100,64 @@ fun SettingsPage(
         ),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        // 0. Cover Screen Access Triggers (Works even when ColorOS hides custom apps from Mini Apps / Widgets)
+        item(key = "card_cover_access") {
+            SettingsCard(
+                icon = Icons.Rounded.AddToHomeScreen,
+                title = "Pemicu Cover Screen (ColorOS 17)"
+            ) {
+                Text(
+                    text = "ColorOS membatasi menu Aplikasi Mini & Widget Layar Depan hanya untuk aplikasi whitelist OPPO. Aktifkan pemicu resmi di bawah ini untuk membuka FlipDeck langsung di Cover Screen:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Button(
+                    onClick = onRequestAddQuickTile,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("add_quick_tile_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DashboardCustomize,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Tambah Ubin Pengaturan Cepat",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Cara pakai: Usap ke bawah di Cover Screen > ketuk ubin FlipDeck.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                ToggleSettingRow(
+                    title = "Pintasan Notifikasi Cover (Senyap)",
+                    subtitle = "Usap ke atas di Cover Screen lalu ketuk notifikasi FlipDeck untuk buka instan",
+                    checked = preferences.coverNotificationEnabled,
+                    onCheckedChange = onToggleCoverNotification,
+                    testTag = "switch_cover_notification"
+                )
+            }
+        }
+
         // 1. Cover Screen Layout Settings
         item(key = "card_layout") {
             SettingsCard(
@@ -328,15 +391,15 @@ fun SettingsPage(
                     Column(modifier = Modifier.padding(top = 10.dp)) {
                         GuideStep(
                             step = "1",
-                            text = "Buka Pengaturan OPPO > Fitur Lipat > Aplikasi Mini Layar Depan, lalu aktifkan FlipDeck."
+                            text = "Metode Tercepat (Usap Bawah): Tekan 'Tambah Ubin Pengaturan Cepat' di atas. Saat HP terlipat, usap layar cover ke bawah lalu ketuk ubin FlipDeck."
                         )
                         GuideStep(
                             step = "2",
-                            text = "Atau tambahkan Widget FlipDeck langsung ke kartu Layar Depan (Cover Screen) untuk akses 1 ketuk."
+                            text = "Metode Alternatif (Usap Atas): Aktifkan 'Pintasan Notifikasi Cover (Senyap)'. Saat HP terlipat, usap layar cover ke atas lalu ketuk kartu FlipDeck."
                         )
                         GuideStep(
                             step = "3",
-                            text = "Jika aplikasi tertentu pindah ke layar dalam pada ColorOS 17, tahan ikonnya lalu pilih 'Paksa Instance Baru'."
+                            text = "Catatan ColorOS: Menu 'Aplikasi Mini' & 'Widget Layar Depan' bawaan OPPO memang mengunci daftar paket tertentu saja (whitelist sistem), sehingga pemicu Quick Tile & Notifikasi di atas adalah jalur paling stabil tanpa root di Android 17."
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Button(
